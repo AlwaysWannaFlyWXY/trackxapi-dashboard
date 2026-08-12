@@ -4,7 +4,6 @@ namespace App\Services;
 
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
 
 class TrackxApi
 {
@@ -26,9 +25,9 @@ class TrackxApi
         return ['ok' => true, 'user' => $response->json()];
     }
 
-    public function collection(string $resource, int $limit = 8): array
+    public function collection(string $resource, int $limit = 100): array
     {
-        $response = $this->client()->get($resource, ['$top' => $limit, '$orderby' => 'CreatedAt desc']);
+        $response = $this->client()->get($resource, ['$top' => $limit]);
 
         if ($response->failed()) {
             return [];
@@ -41,5 +40,31 @@ class TrackxApi
     public function isReachable(): bool
     {
         return $this->client()->get('Musics', ['$top' => 1])->successful();
+    }
+
+    public function find(string $resource, string $id): ?array
+    {
+        $response = $this->client()->get("{$resource}({$id})");
+        return $response->successful() ? $response->json() : null;
+    }
+
+    public function create(string $resource, array $data): array
+    {
+        return $this->result($this->client()->post($resource, $data));
+    }
+
+    public function update(string $resource, string $id, array $data): array
+    {
+        return $this->result($this->client()->patch("{$resource}({$id})", $data));
+    }
+
+    public function delete(string $resource, string $id): array
+    {
+        return $this->result($this->client()->delete("{$resource}({$id})"));
+    }
+
+    private function result($response): array
+    {
+        return $response->successful() ? ['ok' => true] : ['ok' => false, 'message' => $response->json('message') ?? $response->body() ?: 'TrackX API request failed.'];
     }
 }
